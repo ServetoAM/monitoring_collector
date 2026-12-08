@@ -55,7 +55,7 @@ services:
   # ==========================================================
   # LOKI - serveur de logs (stockage local sur disque)
   # ========================================================== 
-    loki:
+  loki:
     image: grafana/loki:3.0.0
     #container_name: loki
     #command: -config.file=/etc/loki/loki-config.yml
