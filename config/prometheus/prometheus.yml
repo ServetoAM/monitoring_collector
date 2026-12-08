@@ -1,17 +1,43 @@
-global:
-  scrape_interval: 15s
+# ============================================================
+# CONFIGURATION DE PROMETHEUS
+# Prometheus "scrape" (interroge regulierement) les endpoints
+# /metrics exposes par tes services Node.js et stocke les
+# series temporelles.
+# ============================================================
 
+# --- Parametres globaux (s'appliquent a tous les jobs) ---
+global:
+  scrape_interval: 15s      # Frequence de collecte des metriques (toutes les 15s)
+  evaluation_interval: 15s  # Frequence d'evaluation des regles d'alerte
+  scrape_timeout: 10s       # Temps max d'attente d'une reponse avant timeout
+
+# --- Liste des cibles a scraper ---
 scrape_configs:
+
+  # Job 1 : l'API Gateway (port 3000)
   - job_name: api-gateway
     static_configs:
+      # "gateway" = nom du service dans le docker-compose de l'app
+      # (resolution DNS interne Docker via le reseau partage)
       - targets: ['gateway:3000']
+        labels:
+          service: gateway   # label ajoute a toutes les metriques de ce job
+
+  # Job 2 : le Catalog Service (port 3001)
   - job_name: catalog-service
     static_configs:
       - targets: ['catalog:3001']
+        labels:
+          service: catalog
+
+  # Job 3 : le Cart Service (port 3002)
   - job_name: cart-service
     static_configs:
       - targets: ['cart:3002']
+        labels:
+          service: cart
+
+  # Job 4 : Prometheus se monitore lui-meme
   - job_name: prometheus
     static_configs:
       - targets: ['localhost:9090']
-      
