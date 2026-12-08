@@ -1,43 +1,75 @@
 # ============================================================
-# CONFIGURATION DE PROMETHEUS
-# Prometheus "scrape" (interroge regulierement) les endpoints
-# /metrics exposes par tes services Node.js et stocke les
-# series temporelles.
+# CONFIGURATION DE PROMETHEUS - adaptee a bloc-3-back
+# Les 3 services Node.js exposent leurs metriques sur /metrics :
+#   - gateway  -> port 3000
+#   - catalog  -> port 3001
+#   - cart     -> port 3002
 # ============================================================
 
-# --- Parametres globaux (s'appliquent a tous les jobs) ---
+# --- Parametres globaux ---
 global:
-  scrape_interval: 15s      # Frequence de collecte des metriques (toutes les 15s)
-  evaluation_interval: 15s  # Frequence d'evaluation des regles d'alerte
-  scrape_timeout: 10s       # Temps max d'attente d'une reponse avant timeout
+  scrape_interval: 15s      # Prometheus interroge chaque cible toutes les 15s
+  evaluation_interval: 15s  # Evaluation des regles d'alerte toutes les 15s
+  scrape_timeout: 10s       # Abandon si la cible ne repond pas sous 10s
 
-# --- Liste des cibles a scraper ---
+  networks:
+  default:
+    name: bloc-3-back_default   # nom du réseau créé par défaut par le repo de l'app
+    external: true
+
+# --- Cibles a scraper ---
 scrape_configs:
 
-  # Job 1 : l'API Gateway (port 3000)
-  - job_name: api-gateway
+  # ==========================================================
+  # Job 1 : API Gateway (point d'entree unique, port 3000)
+  # ==========================================================
+  - job_name: gateway
+    metrics_path: /metrics          # endpoint expose par prom-client
     static_configs:
-      # "gateway" = nom du service dans le docker-compose de l'app
-      # (resolution DNS interne Docker via le reseau partage)
+      # "gateway" = nom du service dans le docker-compose
+      # (resolu automatiquement via le reseau Docker partage)
       - targets: ['gateway:3000']
         labels:
-          service: gateway   # label ajoute a toutes les metriques de ce job
+          service: gateway          # label ajoute a toutes les metriques
 
-  # Job 2 : le Catalog Service (port 3001)
-  - job_name: catalog-service
+  # ==========================================================
+  # Job 2 : Catalog Service (port 3001)
+  # ==========================================================
+  - job_name: catalog
+    metrics_path: /metrics
     static_configs:
       - targets: ['catalog:3001']
         labels:
           service: catalog
 
-  # Job 3 : le Cart Service (port 3002)
-  - job_name: cart-service
+  # ==========================================================
+  # Job 3 : Cart Service (port 3002)
+  # ==========================================================
+  - job_name: cart
+    metrics_path: /metrics
     static_configs:
       - targets: ['cart:3002']
         labels:
           service: cart
 
+  # ==========================================================
   # Job 4 : Prometheus se monitore lui-meme
+  # (utile pour surveiller la sante du monitoring)
+  # ==========================================================
   - job_name: prometheus
     static_configs:
       - targets: ['localhost:9090']
+
+  # ==========================================================
+  # Job 5 (optionnel) : Keycloak
+  # Keycloak expose des metriques sur /metrics mais il faut
+  # d'abord les activer au lancement (voir commentaire ci-dessous).
+  # Decommente ce bloc si tu ajoutes --metrics-enabled=true
+  # dans la commande de keycloak.
+  # ==========================================================
+  # - job_name: keycloak
+  #   metrics_path: /metrics
+  #   static_configs:
+  #     - targets: ['keycloak:8080']
+  #       labels:
+  #         service: keycloak

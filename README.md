@@ -1,2 +1,23 @@
-# monitoring_collector
-Repository microservice de monitoring avec server log pour le projet B-School by BNP-Paribas avec le CESI.
+# bloc-3-monitoring
+
+Stack de monitoring pour le projet bloc-3-back :
+- Prometheus : collecte des metriques des services Node.js
+- Grafana : dashboards de visualisation
+- Loki : serveur de logs
+- Promtail : collecte des logs des conteneurs Docker
+
+## Prerequis
+
+- Docker et Docker Compose installes
+- Le repo bloc-3-back lance (il cree le reseau Docker partage)
+
+## Lancement
+
+```bash
+# 1. Copier le fichier d'environnement
+cp .env.example .env
+
+# 2. Editer .env si besoin (mot de passe Grafana, nom du reseau)
+
+# 3. Demarrer la stack
+docker compose up -d
