@@ -52,19 +52,22 @@ services:
     depends_on:
       - prometheus
       - loki
-
   # ==========================================================
   # LOKI - serveur de logs (stockage local sur disque)
-  # ==========================================================
-  loki:
-    image: grafana/loki:3.3.0
+  # ========================================================== 
+    loki:
+    image: grafana/loki:3.0.0
+    #container_name: loki
+    #command: -config.file=/etc/loki/loki-config.yml
     ports:
       - "3101:3100"
     volumes:
-      - ./config/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
-      # Volume persistant pour les logs
+      - ./config/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
       - loki_data:/loki
-
+    networks:
+      - monitoring
+      - ${APP_NETWORK:-bloc-3-back_default}
+    restart: unless-stopped
   # ==========================================================
   # PROMTAIL - agent qui lit les logs Docker et les envoie a Loki
   # ==========================================================
@@ -82,4 +85,4 @@ services:
 volumes:
   prometheus_data:
   grafana_data:
-  loki_data:
+  loki_data:        # ✅ ajouter ceci
