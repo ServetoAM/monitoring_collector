@@ -21,3 +21,19 @@ cp .env.example .env
 
 # 3. Demarrer la stack
 docker compose up -d
+
+# Voir les logs de la stack de monitoring en temps reel
+docker compose logs -f
+
+# Redemarrer un seul service (ex: prometheus)
+docker compose restart prometheus
+
+# Arreter toute la stack (les donnees sont conservees dans les volumes)
+docker compose down
+
+# Arreter ET supprimer les donnees (volumes compris) - tout est perdu
+docker compose down -v
+
+# Mettre a jour les images
+docker compose pull
+docker compose up -d
