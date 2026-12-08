@@ -1,0 +1,20 @@
+# ============================================================
+# PROVISIONING DES DASHBOARDS GRAFANA
+# Charge automatiquement tous les fichiers JSON du dossier
+# /var/lib/grafana/dashboards au demarrage de Grafana.
+# ============================================================
+
+apiVersion: 1
+
+providers:
+  - name: 'dashboards-locaux'           # nom du provider
+    orgId: 1                             # organisation par defaut
+    type: file                           # les dashboards viennent de fichiers
+    disableDeletion: false               # autorise la suppression via l'UI
+    updateIntervalSeconds: 10            # rescan du dossier toutes les 10s
+    allowUiUpdates: true                 # modifiable depuis l'interface Grafana
+    options:
+      # Chemin monte depuis ./config/grafana/dashboards (voir docker-compose)
+      path: /var/lib/grafana/dashboards
+      # Dossier racine dans l'UI Grafana
+      foldersFromFiles: true

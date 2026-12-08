@@ -1,0 +1,24 @@
+# ============================================================
+# PROVISIONING DES DATASOURCES GRAFANA
+# Declare automatiquement Prometheus et Loki comme sources de
+# donnees au demarrage de Grafana (pas besoin de les configurer
+# a la main dans l'interface).
+# ============================================================
+
+apiVersion: 1
+
+datasources:
+  # --- Prometheus (metriques) ---
+  - name: Prometheus
+    type: prometheus
+    access: proxy               # Grafana fait le proxy vers Prometheus
+    url: http://prometheus:9090 # URL interne dans le reseau Docker
+    isDefault: true             # source par defaut pour les nouveaux panels
+    editable: true
+
+  # --- Loki (logs) ---
+  - name: Loki
+    type: loki
+    access: proxy
+    url: http://loki:3100       # URL interne dans le reseau Docker
+    editable: true

@@ -1,47 +1,84 @@
+# ============================================================
+# STACK DE MONITORING - bloc-3-monitoring
+# Se branche sur le reseau Docker externe de l'application
+# pour scraper les metriques et lire les logs des conteneurs.
+# ============================================================
+
+# --- Reseau ---
+# "external: true" = on reutilise le reseau deja cree par le
+# docker-compose de bloc-3-back, sans le recreer.
 networks:
   default:
     name: ${APP_NETWORK:-bloc-3-back_default}
-    external: true   # reseau cree par le docker-compose de l'app
+    external: true
 
 services:
+
+  # ==========================================================
+  # PROMETHEUS - collecte et stockage des metriques
+  # ==========================================================
   prometheus:
     image: prom/prometheus:v3.0.0
+    # Interface web de Prometheus
     ports:
       - "9090:9090"
     volumes:
+      # Fichier de configuration monte en lecture seule
       - ./config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      # Volume persistant pour les metriques stockees
       - prometheus_data:/prometheus
     command:
       - --config.file=/etc/prometheus/prometheus.yml
+      # Duree de conservation des donnees (evite de remplir le disque)
       - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-15d}
 
+  # ==========================================================
+  # GRAFANA - dashboards de visualisation
+  # ==========================================================
   grafana:
     image: grafana/grafana:11.4.0
+    # Grafana ecoute sur le port 3000 interne, publie sur 3100
     ports:
       - "3100:3000"
+    # Identifiants admin lus depuis le fichier .env
     env_file: .env
     volumes:
+      # Volume persistant (utilisateurs, dashboards sauvegardes)
       - grafana_data:/var/lib/grafana
+      # Provisioning automatique des datasources et dashboards
       - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      # Fichiers JSON des dashboards
       - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
-    depends_on: [prometheus, loki]
+    depends_on:
+      - prometheus
+      - loki
 
+  # ==========================================================
+  # LOKI - serveur de logs (stockage local sur disque)
+  # ==========================================================
   loki:
     image: grafana/loki:3.3.0
     ports:
       - "3101:3100"
     volumes:
       - ./config/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+      # Volume persistant pour les logs
       - loki_data:/loki
 
+  # ==========================================================
+  # PROMTAIL - agent qui lit les logs Docker et les envoie a Loki
+  # ==========================================================
   promtail:
     image: grafana/promtail:3.3.0
     volumes:
       - ./config/promtail/promtail-config.yml:/etc/promtail/config.yml:ro
+      # Socket Docker : permet de lire les logs de TOUS les conteneurs
       - /var/run/docker.sock:/var/run/docker.sock:ro
     command: -config.file=/etc/promtail/config.yml
-    depends_on: [loki]
+    depends_on:
+      - loki
 
+# --- Volumes nommes (persistance des donnees entre les redemarrages) ---
 volumes:
   prometheus_data:
   grafana_data:

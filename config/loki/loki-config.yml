@@ -1,0 +1,72 @@
+# ============================================================
+# CONFIGURATION DE LOKI (serveur de logs)
+# Loki stocke les logs localement sur disque (pas de base de
+# donnees externe necessaire) et les indexe uniquement par
+# leurs "labels" (ex: container, service).
+# ============================================================
+
+# --- Authentification ---
+# "false" = aucune authentification requise. OK en local/dev,
+# a desactiver en production (mettre derriere un reverse proxy).
+auth_enabled: false
+
+# --- Point d'entree API ---
+server:
+  # Port HTTP interne sur lequel Loki ecoute (les autres
+  # conteneurs y accedent via http://loki:3100)
+  http_listen_port: 3100
+  # Adresse d'ecoute (0.0.0.0 = toutes les interfaces du conteneur)
+  http_listen_address: 0.0.0.0
+
+# --- Comment les logs sont recus (ingestion) ---
+ingester:
+  lifecycler:
+    ring:
+      kvstore:
+        # Stockage de l'anneau (ring) en memoire = simple, suffisant en local
+        store: inmemory
+      # Nombre de replicas (1 = pas de redondance, OK en dev)
+      replication_factor: 1
+
+# --- Schema de stockage ---
+# Definit comment les logs sont indexes et stockes.
+schema_config:
+  configs:
+    - from: 2024-01-01          # Date de debut de validite du schema
+      store: tsdb               # TSDB = base de series temporelles de Loki (recommande)
+      object_store: filesystem  # Les "chunks" de logs compresses vont sur le disque local
+      schema: v13               # Version du schema interne de Loki
+      index:
+        prefix: index_          # Prefixe des fichiers d'index
+        period: 24h             # Un nouvel index est cree toutes les 24h
+
+# --- Stockage physique sur disque ---
+storage_config:
+  tsdb_shipper:
+    # Dossier ou les index sont stockes localement
+    active_index_directory: /loki/index
+    # Dossier ou les chunks de logs sont mis en cache avant envoi
+    cache_location: /loki/index_cache
+  filesystem:
+    # Dossier racine ou les chunks de logs sont ecrits
+    directory: /loki/chunks
+
+# --- Limites (evite de remplir le disque) ---
+limits_config:
+  # Refuse les logs arrivant avec plus de 24h de retard
+  reject_old_samples: true
+  reject_old_samples_max_age: 24h
+  # Taille max d'une requete de logs
+  max_query_length: 24h
+  # Volume max ingere par utilisateur
+  ingestion_rate_mb: 16
+  ingestion_burst_size_mb: 32
+
+# --- Nettoyage automatique ---
+# Supprime les logs de plus de 7 jours pour ne pas saturer le disque
+compactor:
+  working_directory: /loki/compactor
+  compaction_interval: 10m
+  retention_enabled: true
+  retention_delete_delay: 2h
+  delete_request_store: filesystem
