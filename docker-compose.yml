@@ -30,7 +30,7 @@ services:
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       # Duree de conservation des donnees (evite de remplir le disque)
-      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-15d}
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-183d}
 
   # ==========================================================
   # GRAFANA - dashboards de visualisation
